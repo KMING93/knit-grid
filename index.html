@@ -16,20 +16,7 @@
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-    /* 禁止選取文字以利滑鼠/觸控拖曳塗色 */
-    .no-select {
-      user-select: none;
-      -webkit-user-select: none;
-      touch-action: none;
-    }
-
-    /* 紙張模擬比例 */
-    .paper-a4-portrait { width: 210mm; min-height: 297mm; }
-    .paper-a4-landscape { width: 297mm; min-height: 210mm; }
-    .paper-a3-portrait { width: 297mm; min-height: 420mm; }
-    .paper-a3-landscape { width: 420mm; min-height: 297mm; }
-
-    /* 列印專用樣式：隱藏所有操作介面，只乾淨輸出 A4 / A3 向量網格圖 */
+    /* 列印專用樣式：隱藏所有操作介面，僅輸出乾淨的 A4/A3 圖紙 */
     @media print {
       @page {
         margin: 10mm;
@@ -38,8 +25,8 @@
         background: #ffffff !important;
         margin: 0 !important;
         padding: 0 !important;
-        height: auto !important;
         overflow: visible !important;
+        height: auto !important;
       }
       .no-print {
         display: none !important;
@@ -61,6 +48,19 @@
         border: none !important;
       }
     }
+
+    /* 紙張模擬比例 */
+    .paper-a4-portrait { width: 210mm; min-height: 297mm; }
+    .paper-a4-landscape { width: 297mm; min-height: 210mm; }
+    .paper-a3-portrait { width: 297mm; min-height: 420mm; }
+    .paper-a3-landscape { width: 420mm; min-height: 297mm; }
+
+    /* 禁止選取文字以利拖曳塗色 */
+    .no-select {
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 h-screen flex flex-col overflow-hidden">
@@ -75,11 +75,12 @@
       </div>
       <div>
         <h1 class="text-base font-bold text-slate-900 leading-tight">希臘幾何圖案 &amp; 逐排混搭棒針重複網格生成器</h1>
-        <p class="text-[11px] text-slate-500">每排獨立尺寸・圖片轉單色網格・A4 / A3 向量感列印</p>
+        <p class="text-[11px] text-slate-500">純瀏覽器離線運算・每排自訂尺寸與名稱・A4 / A3 向量感列印</p>
       </div>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
+      <!-- JSON 專案存取 -->
       <button id="btn-export-json" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition flex items-center gap-1.5">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
         儲存專案 (JSON)
@@ -90,8 +91,9 @@
         <input id="input-import-json" type="file" accept=".json" class="hidden" />
       </label>
 
-      <div class="h-5 w-px bg-slate-200 mx-1 hidden sm:block"></div>
+      <div class="h-5 w-px bg-slate-200 mx-1"></div>
 
+      <!-- 列印 / 匯出 PDF -->
       <button id="btn-print" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition flex items-center gap-1.5">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
         列印 / 匯出 PDF
@@ -105,51 +107,52 @@
     <!-- 左側控制面板 (列印時隱藏) -->
     <aside class="no-print w-full lg:w-[410px] xl:w-[430px] bg-white border-r border-slate-200 overflow-y-auto shrink-0 p-4 space-y-5">
 
-      <!-- 區塊一：單元編輯器與圖案庫 -->
+      <!-- 步驟一：單元編輯器與圖案庫 -->
       <section class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center justify-between">
           <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
             <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center">1</span>
-            單元編輯器與圖案庫
-            <span id="current-unit-dim-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">目前 12×8</span>
+            <span>單元編輯器與圖案庫 (<span id="unit-size-title">12×8</span>)</span>
           </h2>
-          <span id="editing-band-badge" class="hidden text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0">編輯第 1 排</span>
+          <span id="editing-band-badge" class="hidden text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">編輯第 1 排中</span>
         </div>
 
-        <!-- 8 大希臘幾何純向量圖案按鈕 -->
+        <!-- 8 個希臘幾何純向量圖案 -->
         <div id="pattern-library" class="grid grid-cols-4 gap-2"></div>
 
-        <!-- 醒目且獨立的「自訂單元尺寸」控制條（淺藍色背景框） -->
-        <div class="bg-sky-50 border border-sky-200 rounded-lg p-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm">
-          <div class="text-xs font-semibold text-sky-900 flex items-center gap-1">
-            <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
-            自訂單元尺寸
+        <!-- 醒目的淺藍色框：自訂單元尺寸 (寬 × 高) -->
+        <div class="bg-sky-50 border border-sky-300 rounded-lg p-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+          <div class="flex items-center gap-1.5 text-xs font-semibold text-sky-900">
+            <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+            </svg>
+            自訂單元尺寸：
           </div>
           <div class="flex items-center gap-1.5 text-xs">
             <label class="flex items-center gap-1 text-sky-800">
-              寬(欄)
-              <input id="input-unit-cols" type="number" min="4" max="32" value="12" class="w-12 px-1.5 py-1 text-center rounded border border-sky-300 bg-white font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              寬
+              <input id="input-unit-cols" type="number" min="4" max="32" value="12" class="w-14 px-1.5 py-1 rounded border border-sky-300 bg-white text-center font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
             </label>
-            <span class="text-sky-400">×</span>
+            <span class="text-sky-600 font-bold">×</span>
             <label class="flex items-center gap-1 text-sky-800">
-              高(列)
-              <input id="input-unit-rows" type="number" min="4" max="24" value="8" class="w-12 px-1.5 py-1 text-center rounded border border-sky-300 bg-white font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              高
+              <input id="input-unit-rows" type="number" min="4" max="24" value="8" class="w-14 px-1.5 py-1 rounded border border-sky-300 bg-white text-center font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
             </label>
-            <button id="btn-apply-unit-size" class="px-2.5 py-1 text-xs font-semibold rounded bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition">
+            <button id="btn-apply-unit-size" class="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white font-semibold transition shadow-sm">
               套用尺寸
             </button>
           </div>
         </div>
 
-        <!-- 上傳圖片轉圖案 -->
+        <!-- 上傳圖片轉網格 -->
         <div class="bg-white border border-slate-200 rounded-lg p-2.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <label class="text-xs font-medium text-slate-700 flex items-center gap-1.5 cursor-pointer hover:text-indigo-600 transition">
               <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-              上傳圖片轉為目前尺寸
+              上傳圖片轉網格 (<span id="upload-size-hint">12×8</span>)
               <input id="input-image-upload" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
             </label>
-            <span id="upload-filename" class="text-[10px] text-slate-400 truncate max-w-[140px]">尚未上傳</span>
+            <span id="upload-filename" class="text-[10px] text-slate-400 truncate max-w-[130px]">尚未上傳</span>
           </div>
           <div class="flex items-center gap-2">
             <span class="text-[11px] text-slate-500 shrink-0">黑白閾值</span>
@@ -158,41 +161,35 @@
           </div>
         </div>
 
-        <!-- 互動式單元編輯器 -->
+        <!-- 互動單元編輯器網格 -->
         <div class="flex flex-col items-center gap-2">
-          <div class="w-full overflow-x-auto flex justify-center py-1">
-            <div id="unit-editor-grid" class="no-select grid gap-[1px] bg-slate-300 border border-slate-400 p-[1px] rounded shadow-inner"></div>
-          </div>
+          <div id="unit-editor-grid" class="no-select grid gap-[1px] bg-slate-300 border border-slate-400 p-[1px] rounded shadow-inner w-full max-w-[352px]"></div>
           <div class="flex flex-wrap items-center justify-center gap-1.5 w-full">
-            <label class="flex items-center gap-1 text-[11px] text-slate-600 bg-white border border-slate-300 rounded px-2 py-0.5 cursor-pointer">
-              顏色
-              <input id="input-unit-color" type="color" value="#c2410c" class="w-4 h-4 border-0 p-0 cursor-pointer" />
-            </label>
             <button id="btn-unit-clear" class="px-2.5 py-1 text-[11px] rounded border border-slate-300 bg-white hover:bg-slate-100 transition">清除</button>
             <button id="btn-unit-invert" class="px-2.5 py-1 text-[11px] rounded border border-slate-300 bg-white hover:bg-slate-100 transition">反轉</button>
             <button id="btn-unit-mirror" class="px-2.5 py-1 text-[11px] rounded border border-slate-300 bg-white hover:bg-slate-100 transition">水平鏡像</button>
           </div>
         </div>
 
-        <!-- 加入 / 更新排按鈕 -->
+        <!-- 加入/更新排按鈕 -->
         <div class="flex gap-2 pt-1">
           <button id="btn-add-band" class="flex-1 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
             ＋ 加入為新的一排
           </button>
           <button id="btn-update-band" class="flex-1 py-2 text-xs font-semibold rounded-lg bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed" disabled>
-            更新選取的排
+            更新目前選取的排
           </button>
         </div>
       </section>
 
-      <!-- 區塊二：排數編排清單（每排可不同尺寸） -->
+      <!-- 步驟二：排數編排清單 (支援個別修改名稱) -->
       <section class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center justify-between">
           <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
             <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center">2</span>
-            排數編排清單（<span id="band-count">0</span>）
+            排數編排清單 (<span id="band-count">0</span>)
           </h2>
-          <button id="btn-random-mix" class="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1 shrink-0">
+          <button id="btn-random-mix" class="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1">
             🎲 一鍵隨機混排
           </button>
         </div>
@@ -215,26 +212,28 @@
           </div>
         </div>
 
+        <p class="text-[10px] text-slate-500 -mt-1">提示：直接點清單上的文字欄位即可<strong>個別修改該排名稱</strong>；點擊編號或空白處可載入回編輯器。</p>
+
         <!-- 排數列表容器 -->
-        <div id="band-list" class="space-y-2 max-h-[290px] overflow-y-auto pr-1"></div>
+        <div id="band-list" class="space-y-2 max-h-[300px] overflow-y-auto pr-1"></div>
       </section>
 
-      <!-- 區塊三：整張圖紙與列印設定 -->
+      <!-- 步驟三：整張網格與列印設定 -->
       <section class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
         <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
           <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center">3</span>
-          整張圖紙與列印設定
+          整張網格與列印設定
         </h2>
 
         <div class="grid grid-cols-2 gap-2.5 text-xs">
           <div>
-            <label class="block text-[11px] text-slate-500 mb-1">目標總針數（欄數）</label>
-            <input id="input-total-cols" type="number" min="12" max="120" value="48" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono" />
+            <label class="block text-[11px] text-slate-500 mb-1">目標總針數 (寬)</label>
+            <input id="input-total-cols" type="number" min="12" max="120" value="36" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono" />
           </div>
           <div>
-            <label class="block text-[11px] text-slate-500 mb-1">格子比例</label>
+            <label class="block text-[11px] text-slate-500 mb-1">格子長寬比</label>
             <select id="select-aspect" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="1">1 : 1（十字繡 / 正方形）</option>
+              <option value="1">1 : 1（十字繡/方格）</option>
               <option value="0.85" selected>0.85 : 1（棒針織片）</option>
             </select>
           </div>
@@ -261,20 +260,20 @@
           </label>
           <label class="flex items-center gap-1.5 cursor-pointer">
             <input id="chk-coords" type="checkbox" checked class="accent-indigo-600 rounded" />
-            顯示編織座標（右→左、下→上）
+            編織座標 (右→左、下→上)
           </label>
         </div>
 
-        <div class="flex items-center gap-2 pt-2 border-t border-slate-200">
+        <div class="flex items-center gap-2 pt-1 border-t border-slate-200">
           <button id="btn-rebuild-chart" class="flex-1 py-1.5 text-xs font-medium rounded-lg border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition">
             重新從排數生成
           </button>
           <button id="btn-undo" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition disabled:opacity-40" disabled>
-            ↶ 撤銷 (Undo)
+            ↶ 撤銷
           </button>
         </div>
         <p class="text-[11px] text-slate-500 leading-relaxed">
-          提示：各排會依<strong>各自的寬度</strong>循環平鋪到目標總針數，並各自保留高度。右側紙張上的每一格皆可直接<strong>點擊或拖曳塗色/擦除</strong>進行最後微調。
+          提示：右側預覽紙張上的每一格皆可直接<strong>點擊或拖曳塗色/擦除</strong>進行最後微調。
         </p>
       </section>
 
@@ -283,10 +282,10 @@
     <!-- 右側紙張預覽區 -->
     <main id="preview-wrapper" class="flex-1 overflow-auto bg-slate-200/80 p-4 sm:p-8 flex justify-center items-start">
       <div id="paper-sheet" class="paper-a4-portrait bg-white shadow-xl rounded-sm p-8 flex flex-col items-center justify-start transition-all duration-200">
-        <!-- 紙張上方標題與統計資訊 -->
+        <!-- 紙張上方簡潔標題資訊 -->
         <div class="w-full flex items-end justify-between border-b border-slate-200 pb-2 mb-4">
           <div class="text-sm font-bold text-slate-800" id="paper-title">希臘幾何棒針重複網格圖紙</div>
-          <div class="text-[11px] text-slate-500 font-mono" id="paper-meta">48 針 × 29 行</div>
+          <div class="text-[11px] text-slate-500 font-mono" id="paper-meta">36 針 × 27 行</div>
         </div>
 
         <!-- 整張棒針重複網格容器 -->
@@ -301,7 +300,7 @@
 
   <script>
     // =========================================================
-    // 1. 8 大希臘幾何純向量圖案（無文字干擾）與 12×8 預設矩陣
+    // 1. 8 大希臘幾何純向量圖案 (俯視圖) 與 12×8 預設單元矩陣
     // =========================================================
     const PATTERNS = [
       { id: 'athens',  name: '雅典', defaultColor: '#b91c1c' },
@@ -327,16 +326,16 @@
           <line x1="0" y1="35" x2="48" y2="35" stroke="${color}" stroke-width="${strokeW * 0.9}"/>
         `;
       } else if (id === 'sparta') {
-        // 開闊大角度山形摺線＋底部基準線
+        // 低矮展開三角形盾牌摺線貼近底線
         d = `
-          <polyline points="0,30 24,14 48,30" stroke="${color}" stroke-width="${strokeW}" fill="none" stroke-linejoin="miter"/>
-          <line x1="0" y1="35" x2="48" y2="35" stroke="${color}" stroke-width="${strokeW * 0.9}"/>
+          <polyline points="0,31 12,18 24,31 36,18 48,31" stroke="${color}" stroke-width="${strokeW}" fill="none" stroke-linejoin="miter"/>
+          <line x1="0" y1="35" x2="48" y2="35" stroke="${color}" stroke-width="${strokeW * 0.9}" />
         `;
       } else if (id === 'croton') {
-        // 經典希臘迴紋（左下平線、垂直柱向上、中間內折、上方平頂、右側垂直長柱到底）
+        // 經典希臘迴紋 L 形臂膀勾連
         d = `
-          <path d="M0,29 L16,29 L16,20 L8,20 L8,8 L38,8 L38,29 L48,29" stroke="${color}" stroke-width="${strokeW}" fill="none" stroke-linejoin="miter" stroke-linecap="square"/>
-          <line x1="0" y1="35" x2="48" y2="35" stroke="${color}" stroke-width="${strokeW * 0.9}"/>
+          <path d="M0,26 L16,26 L16,18 L28,18 L28,26 L44,26 L44,8 L4,8 L4,26" stroke="${color}" stroke-width="${strokeW}" fill="none" stroke-linejoin="miter" stroke-linecap="square"/>
+          <line x1="0" y1="35" x2="48" y2="35" stroke="${color}" stroke-width="${strokeW * 0.9}" />
         `;
       } else if (id === 'argos') {
         d = `
@@ -354,10 +353,10 @@
           <line x1="0" y1="35" x2="48" y2="35" stroke="${color}" stroke-width="${strokeW * 0.9}"/>
         `;
       } else if (id === 'antioch') {
-        // 左右斜坡上升接中央窄高平頂城垛＋底部完整水平基準線
+        // 左右斜坡接中央高聳平頂城垛與底部貫穿基準線
         d = `
-          <polyline points="0,29 8,29 17,19 17,8 31,8 31,19 40,29 48,29" stroke="${color}" stroke-width="${strokeW}" fill="none" stroke-linejoin="miter"/>
-          <line x1="0" y1="35" x2="48" y2="35" stroke="${color}" stroke-width="${strokeW * 0.9}"/>
+          <polyline points="0,28 10,28 15,10 33,10 38,28 48,28" stroke="${color}" stroke-width="${strokeW}" fill="none" stroke-linejoin="miter"/>
+          <line x1="0" y1="35" x2="48" y2="35" stroke="${color}" stroke-width="${strokeW * 0.9}" />
         `;
       }
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 38" width="48" height="38" style="display:block;">${d}</svg>`;
@@ -384,25 +383,23 @@
         [0,0,0,0,0,0,0,0,0,0,0,0],
         [1,1,1,1,1,1,1,1,1,1,1,1],
       ],
-      // sparta（斯巴達盾牌）：開闊大角度山形摺線＋底部基準線
       sparta: [
         [0,0,0,0,0,0,0,0,0,0,0,0],
         [0,0,0,0,0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,1,1,0,0,0,0,0],
-        [0,0,0,0,1,0,0,1,0,0,0,0],
-        [0,0,1,1,0,0,0,0,1,1,0,0],
-        [1,1,0,0,0,0,0,0,0,0,1,1],
         [0,0,0,0,0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,1,1,0,0,0,0,0],
+        [0,0,0,1,1,0,0,1,1,0,0,0],
+        [0,1,1,0,0,0,0,0,0,1,1,0],
+        [1,0,0,0,0,0,0,0,0,0,0,1],
         [1,1,1,1,1,1,1,1,1,1,1,1],
       ],
-      // croton（克羅頓臂膀）：左下平線、垂直柱向上、中間內折、上方平頂、右側垂直長柱到底
       croton: [
         [0,0,0,0,0,0,0,0,0,0,0,0],
-        [0,0,1,1,1,1,1,1,1,0,0,0],
-        [0,0,1,0,0,0,0,0,1,0,0,0],
-        [0,0,1,1,1,1,0,0,1,0,0,0],
-        [0,0,0,0,0,1,0,0,1,0,0,0],
-        [1,1,1,1,1,1,0,0,1,1,1,1],
+        [1,1,1,1,1,1,1,1,1,1,1,0],
+        [1,0,0,0,0,0,0,0,0,0,1,0],
+        [1,0,0,0,1,1,1,1,0,0,1,0],
+        [1,0,0,0,1,0,0,1,0,0,1,0],
+        [1,1,1,1,1,0,0,1,1,1,1,1],
         [0,0,0,0,0,0,0,0,0,0,0,0],
         [1,1,1,1,1,1,1,1,1,1,1,1],
       ],
@@ -436,14 +433,13 @@
         [0,0,0,0,0,0,0,0,0,0,0,0],
         [1,1,1,1,1,1,1,1,1,1,1,1],
       ],
-      // antioch（安提阿城牆）：左右斜坡上升接中央窄高平頂城垛＋底部完整水平基準線
       antioch: [
         [0,0,0,0,0,0,0,0,0,0,0,0],
         [0,0,0,0,1,1,1,1,0,0,0,0],
         [0,0,0,0,1,0,0,1,0,0,0,0],
         [0,0,0,1,1,0,0,1,1,0,0,0],
         [0,0,1,0,0,0,0,0,0,1,0,0],
-        [1,1,0,0,0,0,0,0,0,0,1,1],
+        [1,1,1,0,0,0,0,0,0,1,1,1],
         [0,0,0,0,0,0,0,0,0,0,0,0],
         [1,1,1,1,1,1,1,1,1,1,1,1],
       ],
@@ -452,24 +448,35 @@
     // =========================================================
     // 2. 應用程式狀態 (State)
     // =========================================================
-    const cloneGrid = g => g.map(row => [...row]);
-    const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+    const cloneMatrix = m => m.map(row => [...row]);
+    const genId = () => (typeof crypto !== 'undefined' && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : 'id-' + Math.random().toString(36).slice(2, 10) + Date.now();
+
+    function resizeMatrix(oldMatrix, newCols, newRows) {
+      const next = Array.from({ length: newRows }, (_, r) =>
+        Array.from({ length: newCols }, (_, c) =>
+          (oldMatrix[r] && oldMatrix[r][c] !== undefined) ? oldMatrix[r][c] : 0
+        )
+      );
+      return next;
+    }
 
     let state = {
       unitCols: 12,
       unitRows: 8,
-      unitGrid: cloneGrid(PRESET_12x8.sparta),
+      unitMatrix: cloneMatrix(PRESET_12x8.sparta),
       unitName: '斯巴達',
       unitColor: '#c2410c',
       selectedBandIndex: -1,
       bands: [
-        { id: crypto.randomUUID(), name: '斯巴達', cols: 12, rows: 8, color: '#c2410c', shift: 0, gapAfter: 2, grid: cloneGrid(PRESET_12x8.sparta) },
-        { id: crypto.randomUUID(), name: '克羅頓', cols: 12, rows: 8, color: '#991b1b', shift: 0, gapAfter: 2, grid: cloneGrid(PRESET_12x8.croton) },
-        { id: crypto.randomUUID(), name: '安提阿', cols: 12, rows: 8, color: '#6b21a8', shift: 0, gapAfter: 1, grid: cloneGrid(PRESET_12x8.antioch) },
+        { id: genId(), name: '領口斯巴達', cols: 12, rows: 8, color: '#c2410c', offset: 0, spacing: 2, matrix: cloneMatrix(PRESET_12x8.sparta) },
+        { id: genId(), name: '主體克羅頓', cols: 12, rows: 8, color: '#991b1b', offset: 0, spacing: 2, matrix: cloneMatrix(PRESET_12x8.croton) },
+        { id: genId(), name: '下擺安提阿', cols: 12, rows: 8, color: '#6b21a8', offset: 0, spacing: 0, matrix: cloneMatrix(PRESET_12x8.antioch) },
       ],
       colorMode: 'per-band', // 'per-band' | 'unified'
       unifiedColor: '#1e293b',
-      totalCols: 48,
+      totalCols: 36,
       aspectRatio: 0.85,
       paperSize: 'a4',
       paperOrient: 'portrait',
@@ -480,11 +487,13 @@
       uploadedImage: null,
     };
 
+    // 拖曳塗色狀態
     let isDrawingUnit = false;
     let unitDrawVal = 1;
     let isDrawingChart = false;
     let chartDrawColor = null;
 
+    // 輕量提示
     let toastTimer = null;
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -494,30 +503,18 @@
       toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2200);
     }
 
-    // 產生排數縮圖 (Canvas data URL)
-    function generateBandThumbnail(band) {
-      const c = document.createElement('canvas');
-      const maxW = 36, maxH = 24;
-      const cell = Math.max(1, Math.min(Math.floor(maxW / band.cols), Math.floor(maxH / band.rows)));
-      c.width = band.cols * cell;
-      c.height = band.rows * cell;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, c.width, c.height);
-      ctx.fillStyle = state.colorMode === 'unified' ? state.unifiedColor : band.color;
-      for (let r = 0; r < band.rows; r++) {
-        for (let col = 0; col < band.cols; col++) {
-          if (band.grid[r] && band.grid[r][col]) {
-            ctx.fillRect(col * cell, r * cell, cell, cell);
-          }
-        }
-      }
-      return c.toDataURL();
+    function syncUnitSizeUI() {
+      document.getElementById('input-unit-cols').value = state.unitCols;
+      document.getElementById('input-unit-rows').value = state.unitRows;
+      document.getElementById('unit-size-title').textContent = `${state.unitCols}×${state.unitRows}`;
+      document.getElementById('upload-size-hint').textContent = `${state.unitCols}×${state.unitRows}`;
     }
 
     // =========================================================
     // 3. 渲染函式
     // =========================================================
+
+    // 渲染 8 個希臘幾何圖案按鈕
     function renderPatternLibrary() {
       const container = document.getElementById('pattern-library');
       container.innerHTML = '';
@@ -531,55 +528,48 @@
         btn.onclick = () => {
           state.unitCols = 12;
           state.unitRows = 8;
-          state.unitGrid = cloneGrid(PRESET_12x8[p.id]);
+          state.unitMatrix = cloneMatrix(PRESET_12x8[p.id]);
           state.unitName = p.name;
           state.unitColor = p.defaultColor;
-          syncUnitControls();
+          syncUnitSizeUI();
           renderUnitEditor();
-          showToast(`已載入「${p.name}」(12×8)`);
+          showToast(`已載入「${p.name}」(12×8) 至編輯器`);
         };
         container.appendChild(btn);
       });
     }
 
-    function syncUnitControls() {
-      document.getElementById('input-unit-cols').value = state.unitCols;
-      document.getElementById('input-unit-rows').value = state.unitRows;
-      document.getElementById('input-unit-color').value = state.unitColor;
-      document.getElementById('current-unit-dim-badge').textContent = `目前 ${state.unitCols}×${state.unitRows}`;
-    }
-
+    // 渲染互動單元網格編輯器
     function renderUnitEditor() {
+      syncUnitSizeUI();
       const container = document.getElementById('unit-editor-grid');
       container.innerHTML = '';
-
-      // 根據寬度自動決定每格顯示像素大小，避免超寬爆版
-      const cellPx = Math.max(11, Math.min(26, Math.floor(336 / state.unitCols)));
-      container.style.gridTemplateColumns = `repeat(${state.unitCols}, ${cellPx}px)`;
+      container.style.gridTemplateColumns = `repeat(${state.unitCols}, minmax(0, 1fr))`;
 
       for (let r = 0; r < state.unitRows; r++) {
         for (let c = 0; c < state.unitCols; c++) {
           const cell = document.createElement('div');
-          const active = state.unitGrid[r] && state.unitGrid[r][c] === 1;
-          cell.style.width = `${cellPx}px`;
-          cell.style.height = `${cellPx}px`;
+          const active = state.unitMatrix[r] && state.unitMatrix[r][c] === 1;
+          cell.className = 'aspect-square cursor-crosshair transition-colors duration-75';
           cell.style.backgroundColor = active ? state.unitColor : '#ffffff';
-          cell.className = 'cursor-crosshair transition-colors duration-75';
 
-          cell.addEventListener('pointerdown', (e) => {
+          const startDraw = (e) => {
             e.preventDefault();
             isDrawingUnit = true;
-            unitDrawVal = state.unitGrid[r][c] ? 0 : 1;
-            state.unitGrid[r][c] = unitDrawVal;
+            unitDrawVal = state.unitMatrix[r][c] ? 0 : 1;
+            state.unitMatrix[r][c] = unitDrawVal;
             cell.style.backgroundColor = unitDrawVal ? state.unitColor : '#ffffff';
-          });
-          cell.addEventListener('pointerenter', () => {
+          };
+          const moveDraw = () => {
             if (!isDrawingUnit) return;
-            if (state.unitGrid[r][c] !== unitDrawVal) {
-              state.unitGrid[r][c] = unitDrawVal;
+            if (state.unitMatrix[r][c] !== unitDrawVal) {
+              state.unitMatrix[r][c] = unitDrawVal;
               cell.style.backgroundColor = unitDrawVal ? state.unitColor : '#ffffff';
             }
-          });
+          };
+
+          cell.addEventListener('pointerdown', startDraw);
+          cell.addEventListener('pointerenter', moveDraw);
           container.appendChild(cell);
         }
       }
@@ -587,7 +577,7 @@
       const badge = document.getElementById('editing-band-badge');
       const updateBtn = document.getElementById('btn-update-band');
       if (state.selectedBandIndex >= 0 && state.selectedBandIndex < state.bands.length) {
-        badge.textContent = `編輯第 ${state.selectedBandIndex + 1} 排`;
+        badge.textContent = `編輯第 ${state.selectedBandIndex + 1} 排中`;
         badge.classList.remove('hidden');
         updateBtn.disabled = false;
       } else {
@@ -596,6 +586,7 @@
       }
     }
 
+    // 渲染排數編排清單 (含個別改名輸入框與尺寸標籤)
     function renderBandList() {
       const list = document.getElementById('band-list');
       document.getElementById('band-count').textContent = state.bands.length;
@@ -608,25 +599,24 @@
 
       state.bands.forEach((band, idx) => {
         const isSelected = idx === state.selectedBandIndex;
-        const thumbUrl = generateBandThumbnail(band);
         const card = document.createElement('div');
-        card.className = `bg-white rounded-lg border p-2.5 space-y-2 transition shadow-sm ${isSelected ? 'border-amber-500 ring-1 ring-amber-400' : 'border-slate-200'}`;
+        card.className = `bg-white rounded-lg border p-2.5 space-y-2 transition shadow-sm ${isSelected ? 'border-amber-500 ring-1 ring-amber-400' : 'border-slate-200 hover:border-slate-300'}`;
+
+        // 轉義 HTML 屬性避免引號破壞
+        const safeName = String(band.name || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
         card.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <button class="btn-select-band flex items-center gap-2 text-left flex-1 min-w-0">
-              <span class="w-5 h-5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
-              <img src="${thumbUrl}" alt="${band.name}" class="border border-slate-200 rounded-sm shrink-0 bg-white" />
-              <div class="min-w-0">
-                <div class="text-xs font-semibold text-slate-800 truncate">${band.name}</div>
-                <span class="inline-block text-[10px] font-mono px-1.5 py-0.2 rounded bg-sky-50 text-sky-700 border border-sky-200">${band.cols}×${band.rows}</span>
-              </div>
-            </button>
-            <div class="flex items-center gap-1 shrink-0">
-              <button class="btn-up p-1 rounded hover:bg-slate-100 text-slate-500 disabled:opacity-30" title="上移" ${idx === 0 ? 'disabled' : ''}>▲</button>
-              <button class="btn-down p-1 rounded hover:bg-slate-100 text-slate-500 disabled:opacity-30" title="下移" ${idx === state.bands.length - 1 ? 'disabled' : ''}>▼</button>
-              <button class="btn-dup p-1 rounded hover:bg-slate-100 text-slate-500" title="複製">⧉</button>
-              <button class="btn-del p-1 rounded hover:bg-red-50 text-red-500" title="刪除">✕</button>
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1.5 flex-1 min-w-0">
+              <button type="button" class="btn-select-band w-5 h-5 rounded bg-slate-100 hover:bg-indigo-100 text-slate-700 text-[10px] font-bold flex items-center justify-center shrink-0 transition" title="點擊載入此排至編輯器">${idx + 1}</button>
+              <input type="text" class="input-band-name text-xs font-semibold text-slate-800 bg-slate-50 hover:bg-white focus:bg-white border border-transparent focus:border-indigo-400 rounded px-1.5 py-0.5 flex-1 min-w-0 outline-none transition" value="${safeName}" placeholder="輸入排數名稱..." title="點擊直接修改名稱" />
+              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 shrink-0">${band.cols}×${band.rows}</span>
+            </div>
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button type="button" class="btn-up p-1 rounded hover:bg-slate-100 text-slate-500 disabled:opacity-30" title="上移" ${idx === 0 ? 'disabled' : ''}>▲</button>
+              <button type="button" class="btn-down p-1 rounded hover:bg-slate-100 text-slate-500 disabled:opacity-30" title="下移" ${idx === state.bands.length - 1 ? 'disabled' : ''}>▼</button>
+              <button type="button" class="btn-dup p-1 rounded hover:bg-slate-100 text-slate-500" title="複製">⧉</button>
+              <button type="button" class="btn-del p-1 rounded hover:bg-red-50 text-red-500" title="刪除">✕</button>
             </div>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 border-t border-slate-100">
@@ -636,32 +626,53 @@
             </label>
             <label class="flex items-center gap-1">
               <span class="text-slate-500">位移</span>
-              <select class="select-band-shift px-1 py-0.5 rounded border border-slate-300 bg-slate-50">
-                ${[0, 3, 6, 9].map(v => `<option value="${v}" ${band.shift === v ? 'selected' : ''}>${v}</option>`).join('')}
+              <select class="select-band-offset px-1 py-0.5 rounded border border-slate-300 bg-slate-50">
+                ${[0, 3, 6, 9].map(v => `<option value="${v}" ${band.offset === v ? 'selected' : ''}>${v}</option>`).join('')}
               </select>
             </label>
             <label class="flex items-center gap-1">
               <span class="text-slate-500">空行</span>
-              <select class="select-band-gap px-1 py-0.5 rounded border border-slate-300 bg-slate-50">
-                ${[0, 1, 2, 3, 4].map(v => `<option value="${v}" ${band.gapAfter === v ? 'selected' : ''}>${v}</option>`).join('')}
+              <select class="select-band-spacing px-1 py-0.5 rounded border border-slate-300 bg-slate-50">
+                ${[0, 1, 2, 3, 4].map(v => `<option value="${v}" ${band.spacing === v ? 'selected' : ''}>${v}</option>`).join('')}
               </select>
             </label>
           </div>
         `;
 
-        card.querySelector('.btn-select-band').onclick = () => {
+        // 點擊卡片空白處或編號按鈕：載入回編輯器
+        const loadBandToEditor = () => {
           state.selectedBandIndex = idx;
           state.unitCols = band.cols;
           state.unitRows = band.rows;
-          state.unitGrid = cloneGrid(band.grid);
+          state.unitMatrix = cloneMatrix(band.matrix);
           state.unitName = band.name;
           state.unitColor = band.color;
-          syncUnitControls();
           renderUnitEditor();
           renderBandList();
           showToast(`已載入第 ${idx + 1} 排「${band.name}」(${band.cols}×${band.rows})`);
         };
-        card.querySelector('.btn-up').onclick = () => {
+
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('input, select, button')) return;
+          loadBandToEditor();
+        });
+        card.querySelector('.btn-select-band').onclick = (e) => {
+          e.stopPropagation();
+          loadBandToEditor();
+        };
+
+        // 個別修改名稱（不觸發切換選取排數，即時儲存於 state）
+        const nameInput = card.querySelector('.input-band-name');
+        nameInput.addEventListener('click', (e) => e.stopPropagation());
+        nameInput.addEventListener('input', (e) => {
+          band.name = e.target.value;
+          if (state.selectedBandIndex === idx) {
+            state.unitName = e.target.value;
+          }
+        });
+
+        card.querySelector('.btn-up').onclick = (e) => {
+          e.stopPropagation();
           if (idx === 0) return;
           [state.bands[idx - 1], state.bands[idx]] = [state.bands[idx], state.bands[idx - 1]];
           if (state.selectedBandIndex === idx) state.selectedBandIndex = idx - 1;
@@ -669,7 +680,8 @@
           rebuildChartFromBands();
           renderBandList();
         };
-        card.querySelector('.btn-down').onclick = () => {
+        card.querySelector('.btn-down').onclick = (e) => {
+          e.stopPropagation();
           if (idx === state.bands.length - 1) return;
           [state.bands[idx + 1], state.bands[idx]] = [state.bands[idx], state.bands[idx + 1]];
           if (state.selectedBandIndex === idx) state.selectedBandIndex = idx + 1;
@@ -677,21 +689,23 @@
           rebuildChartFromBands();
           renderBandList();
         };
-        card.querySelector('.btn-dup').onclick = () => {
+        card.querySelector('.btn-dup').onclick = (e) => {
+          e.stopPropagation();
           state.bands.splice(idx + 1, 0, {
-            id: crypto.randomUUID(),
-            name: band.name,
+            id: genId(),
+            name: band.name + ' (複製)',
             cols: band.cols,
             rows: band.rows,
             color: band.color,
-            shift: band.shift,
-            gapAfter: band.gapAfter,
-            grid: cloneGrid(band.grid),
+            offset: band.offset,
+            spacing: band.spacing,
+            matrix: cloneMatrix(band.matrix),
           });
           rebuildChartFromBands();
           renderBandList();
         };
-        card.querySelector('.btn-del').onclick = () => {
+        card.querySelector('.btn-del').onclick = (e) => {
+          e.stopPropagation();
           state.bands.splice(idx, 1);
           if (state.selectedBandIndex === idx) state.selectedBandIndex = -1;
           else if (state.selectedBandIndex > idx) state.selectedBandIndex--;
@@ -701,15 +715,15 @@
         };
         card.querySelector('.input-band-color').oninput = (e) => {
           band.color = e.target.value;
-          rebuildChartFromBands();
-          renderBandList();
-        };
-        card.querySelector('.select-band-shift').onchange = (e) => {
-          band.shift = parseInt(e.target.value, 10);
+          if (state.selectedBandIndex === idx) state.unitColor = e.target.value;
           rebuildChartFromBands();
         };
-        card.querySelector('.select-band-gap').onchange = (e) => {
-          band.gapAfter = parseInt(e.target.value, 10);
+        card.querySelector('.select-band-offset').onchange = (e) => {
+          band.offset = parseInt(e.target.value, 10);
+          rebuildChartFromBands();
+        };
+        card.querySelector('.select-band-spacing').onchange = (e) => {
+          band.spacing = parseInt(e.target.value, 10);
           rebuildChartFromBands();
         };
 
@@ -717,27 +731,32 @@
       });
     }
 
-    // 依每排各自的寬度循環平鋪至目標總針數，並各自保留高度
+    // 依每排各自的 cols / rows / offset 循環平鋪生成整張網格
     function rebuildChartFromBands(saveUndo = false) {
-      if (saveUndo && state.chartGrid.length > 0) pushUndo();
-      const totalCols = clamp(state.totalCols, 12, 120);
+      if (saveUndo && state.chartGrid.length > 0) {
+        pushUndo();
+      }
+      const totalC = Math.max(12, Math.min(120, parseInt(state.totalCols, 10) || 36));
       const newGrid = [];
 
       state.bands.forEach((band, bIdx) => {
         const activeColor = state.colorMode === 'unified' ? state.unifiedColor : band.color;
-        const bw = band.cols;
-        const bh = band.rows;
-        for (let r = 0; r < bh; r++) {
+        const bCols = Math.max(1, band.cols);
+        const bRows = Math.max(1, band.rows);
+
+        for (let r = 0; r < bRows; r++) {
           const rowArr = [];
-          for (let c = 0; c < totalCols; c++) {
-            const srcCol = ((c - band.shift) % bw + bw) % bw;
-            rowArr.push(band.grid[r] && band.grid[r][srcCol] ? activeColor : null);
+          for (let c = 0; c < totalC; c++) {
+            const srcCol = (((c - band.offset) % bCols) + bCols) % bCols;
+            const val = band.matrix[r] && band.matrix[r][srcCol] ? activeColor : null;
+            rowArr.push(val);
           }
           newGrid.push(rowArr);
         }
-        if (bIdx < state.bands.length - 1 && band.gapAfter > 0) {
-          for (let g = 0; g < band.gapAfter; g++) {
-            newGrid.push(new Array(totalCols).fill(null));
+
+        if (bIdx < state.bands.length - 1 && band.spacing > 0) {
+          for (let g = 0; g < band.spacing; g++) {
+            newGrid.push(new Array(totalC).fill(null));
           }
         }
       });
@@ -753,6 +772,7 @@
       document.getElementById('btn-undo').disabled = state.undoStack.length === 0;
     }
 
+    // 渲染右側紙張與整張棒針重複網格
     function renderChart() {
       const sheet = document.getElementById('paper-sheet');
       sheet.className = `paper-${state.paperSize}-${state.paperOrient} bg-white shadow-xl rounded-sm p-8 flex flex-col items-center justify-start transition-all duration-200`;
@@ -781,7 +801,7 @@
         'a3-landscape': 380,
       };
       const availW = paperWidthsMm[`${state.paperSize}-${state.paperOrient}`] - (state.showCoords ? 12 : 0);
-      const cellW = Math.min(8.5, Math.max(1.8, availW / cols));
+      const cellW = Math.min(8.5, Math.max(2.0, availW / cols));
       const cellH = cellW / state.aspectRatio;
 
       for (let r = 0; r < rows; r++) {
@@ -805,7 +825,8 @@
           if (state.showBoldLines) {
             if (r === 0) bTop = bold;
             if (c === 0) bLeft = bold;
-            if (rowNumFromBottom === 1 || rowNumFromBottom % 10 === 1) bBottom = bold;
+            if (rowNumFromBottom === 1) bBottom = bold;
+            else if (rowNumFromBottom % 10 === 1) bBottom = bold;
             else if (rowNumFromBottom % 5 === 1) bBottom = med;
 
             const colNumFromRight = cols - c;
@@ -850,6 +871,7 @@
           coordTd.textContent = (rowNumFromBottom === 1 || rowNumFromBottom % 5 === 0 || rowNumFromBottom === rows) ? rowNumFromBottom : '';
           tr.appendChild(coordTd);
         }
+
         table.appendChild(tr);
       }
 
@@ -873,27 +895,27 @@
     }
 
     // =========================================================
-    // 4. 圖片轉目前單元寬×高單色網格
+    // 4. 圖片轉目前尺寸單元網格
     // =========================================================
     function convertImageToUnitGrid(img, threshold) {
+      const w = state.unitCols;
+      const h = state.unitRows;
       const canvas = document.createElement('canvas');
-      canvas.width = state.unitCols;
-      canvas.height = state.unitRows;
+      canvas.width = w;
+      canvas.height = h;
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, state.unitCols, state.unitRows);
-      ctx.drawImage(img, 0, 0, state.unitCols, state.unitRows);
-      const data = ctx.getImageData(0, 0, state.unitCols, state.unitRows).data;
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h).data;
 
-      const newGrid = Array.from({ length: state.unitRows }, () => new Array(state.unitCols).fill(0));
-      for (let r = 0; r < state.unitRows; r++) {
-        for (let c = 0; c < state.unitCols; c++) {
-          const i = (r * state.unitCols + c) * 4;
+      state.unitMatrix = Array.from({ length: h }, (_, r) =>
+        Array.from({ length: w }, (_, c) => {
+          const i = (r * w + c) * 4;
           const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-          newGrid[r][c] = lum < threshold ? 1 : 0;
-        }
-      }
-      state.unitGrid = newGrid;
+          return lum < threshold ? 1 : 0;
+        })
+      );
       renderUnitEditor();
     }
 
@@ -905,42 +927,37 @@
       isDrawingChart = false;
     });
 
-    // 套用自訂單元尺寸（保留既有圖案左上角資料，放大補 0、縮小裁切）
+    // 套用自訂單元尺寸
     document.getElementById('btn-apply-unit-size').onclick = () => {
-      const newCols = clamp(parseInt(document.getElementById('input-unit-cols').value, 10) || 12, 4, 32);
-      const newRows = clamp(parseInt(document.getElementById('input-unit-rows').value, 10) || 8, 4, 24);
-      const resized = Array.from({ length: newRows }, (_, r) =>
-        Array.from({ length: newCols }, (_, c) =>
-          (state.unitGrid[r] && state.unitGrid[r][c]) ? 1 : 0
-        )
-      );
+      const newCols = Math.max(4, Math.min(32, parseInt(document.getElementById('input-unit-cols').value, 10) || 12));
+      const newRows = Math.max(4, Math.min(24, parseInt(document.getElementById('input-unit-rows').value, 10) || 8));
       state.unitCols = newCols;
       state.unitRows = newRows;
-      state.unitGrid = resized;
-      syncUnitControls();
-      renderUnitEditor();
-      showToast(`已套用單元尺寸：${newCols}×${newRows}`);
+      if (state.uploadedImage) {
+        const threshold = parseInt(document.getElementById('slider-threshold').value, 10);
+        convertImageToUnitGrid(state.uploadedImage, threshold);
+      } else {
+        state.unitMatrix = resizeMatrix(state.unitMatrix, newCols, newRows);
+        renderUnitEditor();
+      }
+      showToast(`單元尺寸已調整為 ${newCols}×${newRows}`);
     };
 
-    document.getElementById('input-unit-color').addEventListener('input', (e) => {
-      state.unitColor = e.target.value;
-      renderUnitEditor();
-    });
-
+    // 單元編輯器操作按鈕
     document.getElementById('btn-unit-clear').onclick = () => {
-      state.unitGrid = Array.from({ length: state.unitRows }, () => new Array(state.unitCols).fill(0));
+      state.unitMatrix = Array.from({ length: state.unitRows }, () => new Array(state.unitCols).fill(0));
       renderUnitEditor();
     };
     document.getElementById('btn-unit-invert').onclick = () => {
-      state.unitGrid = state.unitGrid.map(row => row.map(v => v ? 0 : 1));
+      state.unitMatrix = state.unitMatrix.map(row => row.map(v => v ? 0 : 1));
       renderUnitEditor();
     };
     document.getElementById('btn-unit-mirror').onclick = () => {
-      state.unitGrid = state.unitGrid.map(row => [...row].reverse());
+      state.unitMatrix = state.unitMatrix.map(row => [...row].reverse());
       renderUnitEditor();
     };
 
-    // 上傳圖片
+    // 上傳圖片與閾值滑桿
     document.getElementById('input-image-upload').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -950,11 +967,11 @@
         const img = new Image();
         img.onload = () => {
           state.uploadedImage = img;
-          state.unitName = file.name.replace(/\.[^.]+$/, '').slice(0, 10) || '自訂圖片';
+          state.unitName = file.name.replace(/\.[^.]+$/, '').slice(0, 12) || '自訂圖片';
           const slider = document.getElementById('slider-threshold');
           slider.disabled = false;
           convertImageToUnitGrid(img, parseInt(slider.value, 10));
-          showToast(`圖片已轉為 ${state.unitCols}×${state.unitRows} 網格`);
+          showToast(`圖片已轉換至 ${state.unitCols}×${state.unitRows} 網格`);
         };
         img.src = ev.target.result;
       };
@@ -964,20 +981,22 @@
     document.getElementById('slider-threshold').addEventListener('input', (e) => {
       const val = parseInt(e.target.value, 10);
       document.getElementById('label-threshold').textContent = val;
-      if (state.uploadedImage) convertImageToUnitGrid(state.uploadedImage, val);
+      if (state.uploadedImage) {
+        convertImageToUnitGrid(state.uploadedImage, val);
+      }
     });
 
     // 加入新排 / 更新排
     document.getElementById('btn-add-band').onclick = () => {
       state.bands.push({
-        id: crypto.randomUUID(),
+        id: genId(),
         name: state.unitName || '自訂圖案',
         cols: state.unitCols,
         rows: state.unitRows,
         color: state.unitColor || '#1e293b',
-        shift: 0,
-        gapAfter: 1,
-        grid: cloneGrid(state.unitGrid),
+        offset: 0,
+        spacing: 1,
+        matrix: cloneMatrix(state.unitMatrix),
       });
       state.selectedBandIndex = state.bands.length - 1;
       rebuildChartFromBands(true);
@@ -991,28 +1010,28 @@
       const b = state.bands[state.selectedBandIndex];
       b.cols = state.unitCols;
       b.rows = state.unitRows;
-      b.grid = cloneGrid(state.unitGrid);
+      b.matrix = cloneMatrix(state.unitMatrix);
       b.name = state.unitName;
       b.color = state.unitColor;
       rebuildChartFromBands(true);
       renderBandList();
-      showToast(`已更新第 ${state.selectedBandIndex + 1} 排 (${b.cols}×${b.rows})`);
+      showToast(`已更新第 ${state.selectedBandIndex + 1} 排`);
     };
 
     // 一鍵隨機混排
     document.getElementById('btn-random-mix').onclick = () => {
-      const count = Math.floor(Math.random() * 2) + 3;
+      const count = Math.floor(Math.random() * 2) + 3; // 3~4 排
       const shuffled = [...PATTERNS].sort(() => Math.random() - 0.5).slice(0, count);
-      const shifts = [0, 3, 6, 9];
-      state.bands = shuffled.map(p => ({
-        id: crypto.randomUUID(),
+      const offsets = [0, 3, 6, 9];
+      state.bands = shuffled.map((p, i) => ({
+        id: genId(),
         name: p.name,
         cols: 12,
         rows: 8,
         color: p.defaultColor,
-        shift: shifts[Math.floor(Math.random() * shifts.length)],
-        gapAfter: Math.floor(Math.random() * 2) + 1,
-        grid: cloneGrid(PRESET_12x8[p.id]),
+        offset: offsets[Math.floor(Math.random() * offsets.length)],
+        spacing: i === shuffled.length - 1 ? 0 : Math.floor(Math.random() * 2) + 1,
+        matrix: cloneMatrix(PRESET_12x8[p.id]),
       }));
       state.selectedBandIndex = -1;
       rebuildChartFromBands(true);
@@ -1026,20 +1045,16 @@
       radio.addEventListener('change', (e) => {
         state.colorMode = e.target.value;
         rebuildChartFromBands();
-        renderBandList();
       });
     });
     document.getElementById('input-unified-color').addEventListener('input', (e) => {
       state.unifiedColor = e.target.value;
-      if (state.colorMode === 'unified') {
-        rebuildChartFromBands();
-        renderBandList();
-      }
+      if (state.colorMode === 'unified') rebuildChartFromBands();
     });
 
     // 網格與紙張設定
     document.getElementById('input-total-cols').addEventListener('change', (e) => {
-      state.totalCols = clamp(parseInt(e.target.value, 10) || 48, 12, 120);
+      state.totalCols = Math.max(12, Math.min(120, parseInt(e.target.value, 10) || 36));
       e.target.value = state.totalCols;
       rebuildChartFromBands();
     });
@@ -1077,7 +1092,9 @@
     };
 
     // 列印 / 匯出 PDF
-    document.getElementById('btn-print').onclick = () => window.print();
+    document.getElementById('btn-print').onclick = () => {
+      window.print();
+    };
 
     // 儲存 / 讀取專案 JSON
     document.getElementById('btn-export-json').onclick = () => {
@@ -1112,14 +1129,20 @@
         try {
           const data = JSON.parse(ev.target.result);
           if (!Array.isArray(data.bands)) throw new Error('格式不符');
+          // 相容舊版與新版資料欄位
           state.bands = data.bands.map(b => ({
-            ...b,
-            cols: b.cols || (b.grid && b.grid[0] ? b.grid[0].length : 12),
-            rows: b.rows || (b.grid ? b.grid.length : 8),
+            id: b.id || genId(),
+            name: b.name || '未命名',
+            cols: b.cols || (b.matrix ? b.matrix[0].length : (b.grid ? b.grid[0].length : 12)),
+            rows: b.rows || (b.matrix ? b.matrix.length : (b.grid ? b.grid.length : 8)),
+            color: b.color || '#1e293b',
+            offset: b.offset !== undefined ? b.offset : (b.shift || 0),
+            spacing: b.spacing !== undefined ? b.spacing : (b.gapAfter || 0),
+            matrix: b.matrix ? cloneMatrix(b.matrix) : (b.grid ? cloneMatrix(b.grid) : cloneMatrix(PRESET_12x8.sparta)),
           }));
           state.colorMode = data.colorMode || 'per-band';
           state.unifiedColor = data.unifiedColor || '#1e293b';
-          state.totalCols = data.totalCols || 48;
+          state.totalCols = data.totalCols || (data.repeatX ? data.repeatX * 12 : 36);
           state.aspectRatio = data.aspectRatio || 0.85;
           state.paperSize = data.paperSize || 'a4';
           state.paperOrient = data.paperOrient || 'portrait';
@@ -1135,7 +1158,8 @@
           document.getElementById('chk-bold-lines').checked = state.showBoldLines;
           document.getElementById('chk-coords').checked = state.showCoords;
           document.getElementById('input-unified-color').value = state.unifiedColor;
-          document.querySelector(`input[name="colorMode"][value="${state.colorMode}"]`).checked = true;
+          const radio = document.querySelector(`input[name="colorMode"][value="${state.colorMode}"]`);
+          if (radio) radio.checked = true;
 
           renderBandList();
           renderUnitEditor();
@@ -1151,7 +1175,6 @@
 
     // 初始化
     renderPatternLibrary();
-    syncUnitControls();
     renderUnitEditor();
     renderBandList();
     rebuildChartFromBands();
