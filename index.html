@@ -3,25 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>希臘幾何圖案 & 逐排混搭棒針重複網格生成器</title>
+  <title>希臘幾何圖案 &amp; 逐排混搭棒針重複網格生成器</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body {
-      font-family: 'Inter', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
-    }
-    /* 自訂捲軸 */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #f1f5f9; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-
-    /* 列印專用樣式：強制保留顏色與 SVG 填色，並隱藏所有操作介面 */
+    /* 列印專用樣式：強制保留顏色與 SVG 填色，並隱藏所有操作介面，改顯示多頁分頁容器 */
     @media print {
       @page {
         margin: 10mm;
       }
-      *, html, body, svg, rect, td, th, .print-sheet {
+      *, html, body, svg, rect, td, th, .print-sheet, .print-page {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
         color-adjust: exact !important;
@@ -32,32 +22,44 @@
         padding: 0 !important;
         height: auto !important;
         overflow: visible !important;
+        display: block !important;
       }
       .no-print {
         display: none !important;
       }
       #preview-wrapper {
-        padding: 0 !important;
-        margin: 0 !important;
-        background: #ffffff !important;
-        overflow: visible !important;
-        display: block !important;
+        display: none !important;
       }
-      #paper-sheet, .print-sheet {
-        box-shadow: none !important;
+      #print-pages-container {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .print-page {
+        width: 100% !important;
         margin: 0 auto !important;
         padding: 0 !important;
-        width: 100% !important;
-        max-width: none !important;
-        min-height: auto !important;
-        border: none !important;
+        box-sizing: border-box !important;
+        background: #ffffff !important;
+        break-after: page;
+        page-break-after: always;
       }
-      #chart-container svg {
+      .print-page:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+      .print-page svg {
         max-width: 100% !important;
         height: auto !important;
         display: block !important;
         margin: 0 auto !important;
       }
+    }
+
+    /* 螢幕瀏覽時隱藏多頁列印容器 */
+    #print-pages-container {
+      display: none;
     }
 
     /* 紙張模擬比例 */
@@ -86,7 +88,7 @@
       </div>
       <div>
         <h1 class="text-base font-bold text-slate-900 leading-tight">希臘幾何圖案 &amp; 逐排混搭棒針重複網格生成器</h1>
-        <p class="text-[11px] text-slate-500">純向量 SVG 輸出・列印必保色・8 大經典俯視圖案・自訂單元尺寸・A4 / A3 PDF</p>
+        <p class="text-[11px] text-slate-500">純瀏覽器離線運算・8 大經典俯視圖案・自訂單元尺寸・A4 / A3 向量感列印</p>
       </div>
     </div>
 
@@ -133,10 +135,10 @@
 
         <!-- 顯眼的隨機生成圖案按鈕 -->
         <button id="btn-unit-random-top" class="w-full py-2 text-xs font-semibold rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white shadow-sm transition flex items-center justify-center gap-1.5">
-          <span>🎲</span> 隨機生成圖案（支援對稱）
+          <span>🎲</span> 隨機生成幾何圖案
         </button>
 
-        <!-- 自訂單元尺寸控制條 -->
+        <!-- 自訂單元尺寸控制條 (淺藍色醒目外框) -->
         <div class="bg-sky-50 border-2 border-sky-300 rounded-lg p-2.5 flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 text-xs font-semibold text-sky-900">
             <span>單元尺寸</span>
@@ -162,7 +164,7 @@
           <div class="flex items-center justify-between gap-2">
             <label class="text-xs font-medium text-slate-700 flex items-center gap-1.5 cursor-pointer hover:text-indigo-600 transition">
               <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-              <span id="upload-label-text">上傳圖片轉 12×8</span>
+              <span id="upload-label-text">上傳圖片轉目前尺寸</span>
               <input id="input-image-upload" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
             </label>
             <span id="upload-filename" class="text-[10px] text-slate-400 truncate max-w-[130px]">尚未上傳</span>
@@ -287,13 +289,12 @@
           </button>
         </div>
         <p class="text-[11px] text-slate-500 leading-relaxed">
-          提示：右側預覽紙張上的整張網格已改用<strong>純向量 SVG</strong> 繪製，支援直接<strong>點擊或拖曳塗色/擦除</strong>；匯出 PDF 時即使關閉背景圖形也能 100% 保留顏色。
+          提示：右側預覽紙張上的每一格皆可直接<strong>點擊或拖曳塗色/擦除</strong>進行微調；各排會依各自的寬度自動循環平鋪至目標總針數。
         </p>
       </section>
-
     </aside>
 
-    <!-- 右側紙張預覽與列印畫布 -->
+    <!-- 右側紙張預覽與列印畫布 (螢幕編輯用) -->
     <main id="preview-wrapper" class="flex-1 overflow-auto bg-slate-200/80 p-4 sm:p-8 flex justify-center items-start">
       <div id="paper-sheet" class="print-sheet paper-a4-portrait bg-white shadow-xl rounded-sm p-8 flex flex-col items-center justify-start transition-all duration-200">
         <!-- 紙張上方簡潔標題資訊 -->
@@ -302,12 +303,15 @@
           <div class="text-[11px] text-slate-500 font-mono" id="paper-meta">36 針 × 29 行</div>
         </div>
 
-        <!-- 整張棒針重複網格容器 (SVG 向量渲染) -->
+        <!-- 整張棒針重複網格容器 (SVG 向量渲染，供點擊/拖曳逐格微調) -->
         <div id="chart-container" class="no-select w-full flex justify-center items-center"></div>
       </div>
     </main>
 
   </div>
+
+  <!-- 自動多頁分頁列印容器 (僅在 @media print 列印 / 匯出 PDF 時顯示) -->
+  <div id="print-pages-container"></div>
 
   <!-- 輕量提示訊息框 (取代 alert) -->
   <div id="toast" class="no-print fixed bottom-5 right-5 bg-slate-900 text-white text-xs px-4 py-2.5 rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
@@ -343,11 +347,13 @@
           <line x1="0" y1="35" x2="48" y2="35" stroke="${color}" stroke-width="${strokeW * 0.9}"/>
         `;
       } else if (id === 'sparta') {
+        // 斯巴達盾牌：壓低並拉寬三角形摺線展開角度，貼近底部基準線
         d = `
           <polyline points="0,31 12,18 24,31 36,18 48,31" stroke="${color}" stroke-width="${strokeW}" fill="none" stroke-linejoin="miter"/>
           <line x1="0" y1="35" x2="48" y2="35" stroke="${color}" stroke-width="${strokeW * 0.9}" />
         `;
       } else if (id === 'croton') {
+        // 克羅頓臂膀：經典希臘迴紋/倒 L 形臂膀勾連
         d = `
           <path d="M0,26 L16,26 L16,18 L28,18 L28,26 L44,26 L44,8 L4,8 L4,26" stroke="${color}" stroke-width="${strokeW}" fill="none" stroke-linejoin="miter" stroke-linecap="square"/>
           <line x1="0" y1="35" x2="48" y2="35" stroke="${color}" stroke-width="${strokeW * 0.9}" />
@@ -368,6 +374,7 @@
           <line x1="0" y1="35" x2="48" y2="35" stroke="${color}" stroke-width="${strokeW * 0.9}"/>
         `;
       } else if (id === 'antioch') {
+        // 安提阿城牆：左右斜坡上升接中央窄高平頂城垛，底部完整貫穿基準線
         d = `
           <polyline points="0,28 10,28 15,10 33,10 38,28 48,28" stroke="${color}" stroke-width="${strokeW}" fill="none" stroke-linejoin="miter"/>
           <line x1="0" y1="35" x2="48" y2="35" stroke="${color}" stroke-width="${strokeW * 0.9}" />
@@ -476,7 +483,7 @@
         { id: crypto.randomUUID(), name: '克羅頓', cols: 12, rows: 8, color: '#991b1b', shift: 0, gapAfter: 2, grid: cloneGrid(PRESET_12x8.croton) },
         { id: crypto.randomUUID(), name: '安提阿', cols: 12, rows: 8, color: '#6b21a8', shift: 0, gapAfter: 1, grid: cloneGrid(PRESET_12x8.antioch) },
       ],
-      colorMode: 'per-band',
+      colorMode: 'per-band', // 'per-band' | 'unified'
       unifiedColor: '#1e293b',
       targetCols: 36,
       aspectRatio: 0.85,
@@ -489,11 +496,13 @@
       uploadedImage: null,
     };
 
+    // 塗色拖曳狀態
     let isDrawingUnit = false;
     let unitDrawVal = 1;
     let isDrawingChart = false;
     let chartDrawColor = null;
 
+    // 輕量提示
     let toastTimer = null;
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -504,20 +513,21 @@
     }
 
     // =========================================================
-    // 3. 隨機生成幾何圖案 (支援水平 / 垂直 / 四方對稱)
+    // 3. 隨機生成幾何圖案 (適合編織的 3 種隨機風格)
     // =========================================================
     function generateRandomUnitPattern() {
       const cols = state.unitCols;
       const rows = state.unitRows;
       const grid = Array.from({ length: rows }, () => new Array(cols).fill(0));
-      const modes = ['horizontal', 'vertical', '4-way'];
-      const mode = modes[Math.floor(Math.random() * modes.length)];
-      const density = 0.28 + Math.random() * 0.24;
+      const styles = ['sym-geo', 'wave-zig', 'diamond-dots'];
+      const chosenStyle = styles[Math.floor(Math.random() * styles.length)];
 
-      let styleName = '隨機對稱';
-      if (mode === 'horizontal') {
-        styleName = '左右對稱';
+      let styleName = '隨機幾何';
+      if (chosenStyle === 'sym-geo') {
+        // 左右對稱幾何
+        styleName = '對稱幾何';
         const halfW = Math.ceil(cols / 2);
+        const density = 0.28 + Math.random() * 0.25;
         for (let r = 0; r < rows - 1; r++) {
           for (let c = 0; c < halfW; c++) {
             const val = Math.random() < density ? 1 : 0;
@@ -525,34 +535,57 @@
             grid[r][cols - 1 - c] = val;
           }
         }
+        // 隨機加上底部基準線
         if (Math.random() < 0.7) {
           for (let c = 0; c < cols; c++) grid[rows - 1][c] = 1;
         }
-      } else if (mode === 'vertical') {
-        styleName = '上下對稱';
-        const halfH = Math.ceil(rows / 2);
-        for (let r = 0; r < halfH; r++) {
+      } else if (chosenStyle === 'wave-zig') {
+        // 重複波浪 / 鋸齒
+        styleName = '波浪鋸齒';
+        const period = Math.max(4, Math.min(cols, Math.floor(Math.random() * 5) * 2 + 4));
+        const amp = Math.max(1, Math.floor((rows - 2) / 2));
+        const baseR = Math.floor(rows / 2);
+        const isSine = Math.random() < 0.5;
+        for (let c = 0; c < cols; c++) {
+          let r;
+          if (isSine) {
+            r = Math.round(baseR + Math.sin((c / period) * Math.PI * 2) * amp);
+          } else {
+            const phase = (c % period) / period;
+            const tri = phase < 0.5 ? phase * 2 : (1 - phase) * 2;
+            r = Math.round(baseR - amp + tri * (amp * 2));
+          }
+          r = Math.max(0, Math.min(rows - 2, r));
+          grid[r][c] = 1;
+          if (r + 1 < rows - 1 && Math.random() < 0.35) grid[r + 1][c] = 1;
+        }
+        // 底部基準線
+        for (let c = 0; c < cols; c++) grid[rows - 1][c] = 1;
+      } else {
+        // 隨機點陣 / 菱形
+        styleName = '菱形點陣';
+        const midR = Math.floor((rows - 1) / 2);
+        const midC = Math.floor(cols / 2);
+        const maxDist = Math.max(2, Math.min(midR, Math.floor(cols / 3)));
+        const hollow = Math.random() < 0.55;
+        for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
-            const val = Math.random() < density ? 1 : 0;
-            grid[r][c] = val;
-            grid[rows - 1 - r][c] = val;
+            const d = Math.abs(r - midR) + Math.abs(c - midC);
+            if (hollow ? d === maxDist : d <= maxDist) {
+              grid[r][c] = 1;
+            }
           }
         }
-      } else {
-        styleName = '四方對稱';
-        const halfW = Math.ceil(cols / 2);
-        const halfH = Math.ceil(rows / 2);
-        for (let r = 0; r < halfH; r++) {
-          for (let c = 0; c < halfW; c++) {
-            const val = Math.random() < density ? 1 : 0;
-            grid[r][c] = val;
-            grid[r][cols - 1 - c] = val;
-            grid[rows - 1 - r][c] = val;
-            grid[rows - 1 - r][cols - 1 - c] = val;
-          }
+        // 角落對稱裝飾點
+        if (Math.random() < 0.7) {
+          grid[0][0] = 1;
+          grid[0][cols - 1] = 1;
+          grid[rows - 1][0] = 1;
+          grid[rows - 1][cols - 1] = 1;
         }
       }
 
+      // 隨機挑選一個和諧編織色
       const palette = ['#b91c1c', '#1e3a8a', '#c2410c', '#991b1b', '#4d7c0f', '#0284c7', '#166534', '#6b21a8', '#334155', '#0f766e'];
       state.unitColor = palette[Math.floor(Math.random() * palette.length)];
       state.unitGrid = grid;
@@ -600,6 +633,7 @@
       const container = document.getElementById('unit-editor-grid');
       container.innerHTML = '';
 
+      // 動態計算單格像素大小，確保大尺寸也不撐爆側邊欄
       const maxBoardW = 340;
       const cellPx = Math.max(10, Math.min(28, Math.floor(maxBoardW / state.unitCols)));
       container.style.gridTemplateColumns = `repeat(${state.unitCols}, ${cellPx}px)`;
@@ -696,6 +730,7 @@
           </div>
         `;
 
+        // 點擊卡片空白處載入該排
         card.addEventListener('click', () => {
           state.selectedBandIndex = idx;
           state.unitCols = band.cols;
@@ -708,6 +743,7 @@
           showToast(`已載入第 ${idx + 1} 排「${band.name}」(${band.cols}×${band.rows})`);
         });
 
+        // 個別修改名稱（阻止冒泡，不觸發切換選取排數）
         const nameInput = card.querySelector('.input-band-name');
         nameInput.addEventListener('click', e => e.stopPropagation());
         nameInput.addEventListener('input', e => {
@@ -774,6 +810,7 @@
       });
     }
 
+    // 依各自寬高自動循環平鋪至目標總針數
     function rebuildChartFromBands(saveUndo = false) {
       if (saveUndo && state.chartGrid.length > 0) {
         pushUndo();
@@ -812,8 +849,6 @@
       document.getElementById('btn-undo').disabled = state.undoStack.length === 0;
     }
 
-    // 核心修正：改用純向量 SVG (<rect fill="..."> + <line> + <text>) 渲染整張圖紙
-    // 如此即使瀏覽器關閉「背景圖形」列印選項，PDF 仍會 100% 保留所有圖案顏色
     function renderChart() {
       const sheet = document.getElementById('paper-sheet');
       sheet.className = `print-sheet paper-${state.paperSize}-${state.paperOrient} bg-white shadow-xl rounded-sm p-8 flex flex-col items-center justify-start transition-all duration-200`;
@@ -831,52 +866,48 @@
         return;
       }
 
+      // 使用 SVG 座標系統（1 單位 ≈ 1 mm 比例計算）確保列印銳利且顏色為前景向量內容
       const paperWidthsMm = {
         'a4-portrait': 176,
         'a4-landscape': 260,
         'a3-portrait': 260,
         'a3-landscape': 380,
       };
-      const coordRightSpace = state.showCoords ? 9 : 0;
-      const coordBottomSpace = state.showCoords ? 7 : 0;
-      const availW = paperWidthsMm[`${state.paperSize}-${state.paperOrient}`] - coordRightSpace;
-
+      const coordSpaceRight = state.showCoords ? 10 : 1;
+      const coordSpaceBottom = state.showCoords ? 7 : 1;
+      const availW = paperWidthsMm[`${state.paperSize}-${state.paperOrient}`] - coordSpaceRight;
       const cellW = Math.min(8.5, Math.max(2.0, availW / cols));
       const cellH = cellW / state.aspectRatio;
+
       const gridW = cols * cellW;
       const gridH = rows * cellH;
-      const pad = 1.5; // 外框線條緩衝避免被裁切
-
-      const svgW = gridW + coordRightSpace + pad * 2;
-      const svgH = gridH + coordBottomSpace + pad * 2;
+      const padLeft = 1;
+      const padTop = 1;
+      const svgW = padLeft + gridW + coordSpaceRight;
+      const svgH = padTop + gridH + coordSpaceBottom;
 
       const svgNS = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(svgNS, 'svg');
       svg.setAttribute('xmlns', svgNS);
-      svg.setAttribute('viewBox', `0 0 ${svgW.toFixed(2)} ${svgH.toFixed(2)}`);
-      svg.setAttribute('width', `${svgW.toFixed(2)}mm`);
-      svg.setAttribute('height', `${svgH.toFixed(2)}mm`);
-      svg.style.display = 'block';
+      svg.setAttribute('viewBox', `0 0 ${svgW} ${svgH}`);
+      svg.setAttribute('width', `${svgW}mm`);
       svg.style.maxWidth = '100%';
       svg.style.height = 'auto';
+      svg.style.display = 'block';
+      svg.style.margin = '0 auto';
 
-      const rectLayer = document.createElementNS(svgNS, 'g');
-      const lineLayer = document.createElementNS(svgNS, 'g');
-      const textLayer = document.createElementNS(svgNS, 'g');
-      svg.appendChild(rectLayer);
-      svg.appendChild(lineLayer);
-      svg.appendChild(textLayer);
-
-      // 1. 繪製每一格前景向量 <rect>
+      // 1. 繪製每一格的 SVG <rect fill="...">（前景向量填色，列印/匯出 PDF 必出顏色）
+      const cellsGroup = document.createElementNS(svgNS, 'g');
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const rect = document.createElementNS(svgNS, 'rect');
           const colorVal = state.chartGrid[r][c];
-          rect.setAttribute('x', (pad + c * cellW).toFixed(3));
-          rect.setAttribute('y', (pad + r * cellH).toFixed(3));
-          rect.setAttribute('width', cellW.toFixed(3));
-          rect.setAttribute('height', cellH.toFixed(3));
+          rect.setAttribute('x', padLeft + c * cellW);
+          rect.setAttribute('y', padTop + r * cellH);
+          rect.setAttribute('width', cellW);
+          rect.setAttribute('height', cellH);
           rect.setAttribute('fill', colorVal || '#ffffff');
+          rect.setAttribute('stroke', 'none');
           rect.style.cursor = 'crosshair';
 
           rect.addEventListener('pointerdown', (e) => {
@@ -896,88 +927,280 @@
             }
           });
 
-          rectLayer.appendChild(rect);
+          cellsGroup.appendChild(rect);
         }
       }
+      svg.appendChild(cellsGroup);
 
-      // 2. 繪製清晰向量格線（一般、每 5 格中粗、每 10 格最粗）
-      const addLine = (x1, y1, x2, y2, stroke, width) => {
+      // 2. 繪製清晰向量網格線（支援每 5 / 10 格加粗）
+      const linesGroup = document.createElementNS(svgNS, 'g');
+      linesGroup.setAttribute('pointer-events', 'none');
+
+      const makeLine = (x1, y1, x2, y2, stroke, width) => {
         const line = document.createElementNS(svgNS, 'line');
-        line.setAttribute('x1', x1.toFixed(3));
-        line.setAttribute('y1', y1.toFixed(3));
-        line.setAttribute('x2', x2.toFixed(3));
-        line.setAttribute('y2', y2.toFixed(3));
+        line.setAttribute('x1', x1);
+        line.setAttribute('y1', y1);
+        line.setAttribute('x2', x2);
+        line.setAttribute('y2', y2);
         line.setAttribute('stroke', stroke);
-        line.setAttribute('stroke-width', width.toFixed(3));
-        line.setAttribute('pointer-events', 'none');
-        lineLayer.appendChild(line);
+        line.setAttribute('stroke-width', width);
+        line.setAttribute('stroke-linecap', 'square');
+        return line;
       };
 
-      // 垂直線（由右往左數）
+      // 垂直線（由右往左算針數）
       for (let c = 0; c <= cols; c++) {
-        const x = pad + c * cellW;
+        const x = padLeft + c * cellW;
         const fromRight = cols - c;
-        let stroke = '#cbd5e1', sw = 0.18;
+        let stroke = '#cbd5e1';
+        let width = 0.18;
         if (state.showBoldLines) {
-          if (c === 0 || c === cols || (fromRight > 0 && fromRight % 10 === 0)) {
-            stroke = '#0f172a'; sw = 0.55;
-          } else if (fromRight > 0 && fromRight % 5 === 0) {
-            stroke = '#64748b'; sw = 0.35;
+          if (c === 0 || c === cols || fromRight % 10 === 0) {
+            stroke = '#0f172a';
+            width = 0.45;
+          } else if (fromRight % 5 === 0) {
+            stroke = '#64748b';
+            width = 0.3;
           }
         }
-        addLine(x, pad, x, pad + gridH, stroke, sw);
+        linesGroup.appendChild(makeLine(x, padTop, x, padTop + gridH, stroke, width));
       }
 
-      // 水平線（由下往上數）
+      // 水平線（由下往上算行數）
       for (let r = 0; r <= rows; r++) {
-        const y = pad + r * cellH;
+        const y = padTop + r * cellH;
         const fromBottom = rows - r;
-        let stroke = '#cbd5e1', sw = 0.18;
+        let stroke = '#cbd5e1';
+        let width = 0.18;
         if (state.showBoldLines) {
-          if (r === 0 || r === rows || (fromBottom > 0 && fromBottom % 10 === 0)) {
-            stroke = '#0f172a'; sw = 0.55;
-          } else if (fromBottom > 0 && fromBottom % 5 === 0) {
-            stroke = '#64748b'; sw = 0.35;
+          if (r === 0 || r === rows || fromBottom % 10 === 0) {
+            stroke = '#0f172a';
+            width = 0.45;
+          } else if (fromBottom % 5 === 0) {
+            stroke = '#64748b';
+            width = 0.3;
           }
         }
-        addLine(pad, y, pad + gridW, y, stroke, sw);
+        linesGroup.appendChild(makeLine(padLeft, y, padLeft + gridW, y, stroke, width));
       }
+      svg.appendChild(linesGroup);
 
-      // 3. 繪製編織座標 <text>（右→左、下→上）
+      // 3. 繪製編織座標（右側：由下往上，底部：由右往左）
       if (state.showCoords) {
-        const fontSize = Math.min(3.0, Math.max(1.8, cellW * 0.52));
-        const addText = (x, y, str, anchor) => {
-          const t = document.createElementNS(svgNS, 'text');
-          t.setAttribute('x', x.toFixed(3));
-          t.setAttribute('y', y.toFixed(3));
-          t.setAttribute('fill', '#475569');
-          t.setAttribute('font-size', fontSize.toFixed(2));
-          t.setAttribute('font-family', 'monospace');
-          t.setAttribute('text-anchor', anchor);
-          t.setAttribute('dominant-baseline', 'middle');
-          t.setAttribute('pointer-events', 'none');
-          t.textContent = str;
-          textLayer.appendChild(t);
-        };
+        const coordsGroup = document.createElementNS(svgNS, 'g');
+        coordsGroup.setAttribute('pointer-events', 'none');
+        coordsGroup.setAttribute('font-family', 'monospace');
+        coordsGroup.setAttribute('font-size', Math.min(2.8, Math.max(1.8, cellH * 0.6)));
+        coordsGroup.setAttribute('fill', '#475569');
 
-        // 右側行號（下→上）
         for (let r = 0; r < rows; r++) {
-          const rowNum = rows - r;
-          if (rowNum === 1 || rowNum % 5 === 0 || rowNum === rows) {
-            addText(pad + gridW + 1.8, pad + (r + 0.5) * cellH, String(rowNum), 'start');
+          const rowNumFromBottom = rows - r;
+          if (rowNumFromBottom === 1 || rowNumFromBottom % 5 === 0 || rowNumFromBottom === rows) {
+            const text = document.createElementNS(svgNS, 'text');
+            text.setAttribute('x', padLeft + gridW + 1.8);
+            text.setAttribute('y', padTop + r * cellH + cellH * 0.65);
+            text.setAttribute('text-anchor', 'start');
+            text.textContent = rowNumFromBottom;
+            coordsGroup.appendChild(text);
           }
         }
 
-        // 底部欄號（右→左）
         for (let c = 0; c < cols; c++) {
-          const colNum = cols - c;
-          if (colNum === 1 || colNum % 5 === 0 || colNum === cols) {
-            addText(pad + (c + 0.5) * cellW, pad + gridH + 3.2, String(colNum), 'middle');
+          const colNumFromRight = cols - c;
+          if (colNumFromRight === 1 || colNumFromRight % 5 === 0 || colNumFromRight === cols) {
+            const text = document.createElementNS(svgNS, 'text');
+            text.setAttribute('x', padLeft + c * cellW + cellW / 2);
+            text.setAttribute('y', padTop + gridH + 3.6);
+            text.setAttribute('text-anchor', 'middle');
+            text.textContent = colNumFromRight;
+            coordsGroup.appendChild(text);
           }
         }
+
+        svg.appendChild(coordsGroup);
       }
 
       container.appendChild(svg);
+    }
+
+    // 建置多頁獨立向量 SVG 列印容器 (#print-pages-container)
+    // 依據目前紙張尺寸、方向與格子寬高，自動計算每頁最多可容納的行數並水平切分
+    function buildPrintPages() {
+      const container = document.getElementById('print-pages-container');
+      container.innerHTML = '';
+
+      const totalRows = state.chartGrid.length;
+      const cols = totalRows > 0 ? state.chartGrid[0].length : 0;
+      if (totalRows === 0 || cols === 0) return;
+
+      // 扣除 @page 邊界 10mm×2 後的可用寬高 (mm)
+      const pageSpecs = {
+        'a4-portrait':  { w: 190, h: 277 },
+        'a4-landscape': { w: 277, h: 190 },
+        'a3-portrait':  { w: 277, h: 400 },
+        'a3-landscape': { w: 400, h: 277 },
+      };
+      const spec = pageSpecs[`${state.paperSize}-${state.paperOrient}`] || pageSpecs['a4-portrait'];
+
+      const headerFooterMm = 18; // 預留頁首標題與頁尾資訊高度 (mm)
+      const coordRightSpace = state.showCoords ? 9 : 0;
+      const coordBottomSpace = state.showCoords ? 7 : 0;
+      const pad = 1.5;
+
+      const availW = spec.w - coordRightSpace - pad * 2;
+      const availH = spec.h - headerFooterMm - coordBottomSpace - pad * 2;
+
+      const cellW = Math.min(8.5, Math.max(2.0, availW / cols));
+      const cellH = cellW / state.aspectRatio;
+
+      // 每頁最多可容納的行數
+      const rowsPerPage = Math.max(1, Math.floor(availH / cellH));
+      const totalPages = Math.ceil(totalRows / rowsPerPage);
+      const gridW = cols * cellW;
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const titleText = document.getElementById('paper-title').textContent || '希臘幾何棒針重複網格圖紙';
+
+      for (let p = 0; p < totalPages; p++) {
+        const startR = p * rowsPerPage;
+        const endR = Math.min(totalRows, startR + rowsPerPage);
+        const sliceRows = endR - startR;
+        const gridH = sliceRows * cellH;
+        const svgW = gridW + coordRightSpace + pad * 2;
+        const svgH = gridH + coordBottomSpace + pad * 2;
+
+        // 對應的真實編織行號（由下往上數：最底行 = 1，最頂行 = totalRows）
+        const topStitchRow = totalRows - startR;
+        const bottomStitchRow = totalRows - endR + 1;
+
+        const pageDiv = document.createElement('div');
+        pageDiv.className = 'print-page';
+
+        // 頁首資訊
+        const header = document.createElement('div');
+        header.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid #cbd5e1;padding-bottom:2mm;margin-bottom:3mm;font-family:Inter,PingFang TC,Microsoft JhengHei,sans-serif;';
+        header.innerHTML = `
+          <span style="font-size:12pt;font-weight:700;color:#0f172a;">${titleText}</span>
+          <span style="font-size:9pt;color:#475569;font-family:monospace;">第 ${p + 1} / ${totalPages} 頁 ・ 第 ${bottomStitchRow}～${topStitchRow} 行 (共 ${totalRows} 行 × ${cols} 針)</span>
+        `;
+        pageDiv.appendChild(header);
+
+        // 該頁獨立向量 <svg>
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('xmlns', svgNS);
+        svg.setAttribute('viewBox', `0 0 ${svgW.toFixed(2)} ${svgH.toFixed(2)}`);
+        svg.setAttribute('width', `${svgW.toFixed(2)}mm`);
+        svg.setAttribute('height', `${svgH.toFixed(2)}mm`);
+        svg.style.display = 'block';
+        svg.style.margin = '0 auto';
+
+        const rectLayer = document.createElementNS(svgNS, 'g');
+        const lineLayer = document.createElementNS(svgNS, 'g');
+        const textLayer = document.createElementNS(svgNS, 'g');
+        svg.appendChild(rectLayer);
+        svg.appendChild(lineLayer);
+        svg.appendChild(textLayer);
+
+        // 繪製本頁格子
+        for (let r = 0; r < sliceRows; r++) {
+          const globalR = startR + r;
+          for (let c = 0; c < cols; c++) {
+            const rect = document.createElementNS(svgNS, 'rect');
+            const colorVal = state.chartGrid[globalR][c];
+            rect.setAttribute('x', (pad + c * cellW).toFixed(3));
+            rect.setAttribute('y', (pad + r * cellH).toFixed(3));
+            rect.setAttribute('width', cellW.toFixed(3));
+            rect.setAttribute('height', cellH.toFixed(3));
+            rect.setAttribute('fill', colorVal || '#ffffff');
+            rectLayer.appendChild(rect);
+          }
+        }
+
+        // 繪製本頁格線（依真實編織行號判斷 5/10 格加粗）
+        const addLine = (x1, y1, x2, y2, stroke, width) => {
+          const line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', x1.toFixed(3));
+          line.setAttribute('y1', y1.toFixed(3));
+          line.setAttribute('x2', x2.toFixed(3));
+          line.setAttribute('y2', y2.toFixed(3));
+          line.setAttribute('stroke', stroke);
+          line.setAttribute('stroke-width', width.toFixed(3));
+          lineLayer.appendChild(line);
+        };
+
+        for (let c = 0; c <= cols; c++) {
+          const x = pad + c * cellW;
+          const fromRight = cols - c;
+          let stroke = '#cbd5e1', sw = 0.18;
+          if (state.showBoldLines) {
+            if (c === 0 || c === cols || (fromRight > 0 && fromRight % 10 === 0)) {
+              stroke = '#0f172a'; sw = 0.55;
+            } else if (fromRight > 0 && fromRight % 5 === 0) {
+              stroke = '#64748b'; sw = 0.35;
+            }
+          }
+          addLine(x, pad, x, pad + gridH, stroke, sw);
+        }
+
+        for (let r = 0; r <= sliceRows; r++) {
+          const y = pad + r * cellH;
+          const globalR = startR + r;
+          const fromBottom = totalRows - globalR;
+          let stroke = '#cbd5e1', sw = 0.18;
+          if (state.showBoldLines) {
+            if (r === 0 || r === sliceRows || (fromBottom > 0 && fromBottom % 10 === 0)) {
+              stroke = '#0f172a'; sw = 0.55;
+            } else if (fromBottom > 0 && fromBottom % 5 === 0) {
+              stroke = '#64748b'; sw = 0.35;
+            }
+          }
+          addLine(pad, y, pad + gridW, y, stroke, sw);
+        }
+
+        // 繪製本頁真實座標（右→左針數、下→上真實行號）
+        if (state.showCoords) {
+          const fontSize = Math.min(3.0, Math.max(1.8, cellW * 0.52));
+          const addText = (x, y, str, anchor) => {
+            const t = document.createElementNS(svgNS, 'text');
+            t.setAttribute('x', x.toFixed(3));
+            t.setAttribute('y', y.toFixed(3));
+            t.setAttribute('fill', '#475569');
+            t.setAttribute('font-size', fontSize.toFixed(2));
+            t.setAttribute('font-family', 'monospace');
+            t.setAttribute('text-anchor', anchor);
+            t.setAttribute('dominant-baseline', 'middle');
+            t.textContent = str;
+            textLayer.appendChild(t);
+          };
+
+          for (let r = 0; r < sliceRows; r++) {
+            const globalR = startR + r;
+            const rowNum = totalRows - globalR;
+            if (rowNum === 1 || rowNum % 5 === 0 || rowNum === totalRows || r === 0 || r === sliceRows - 1) {
+              addText(pad + gridW + 1.8, pad + (r + 0.5) * cellH, String(rowNum), 'start');
+            }
+          }
+
+          for (let c = 0; c < cols; c++) {
+            const colNum = cols - c;
+            if (colNum === 1 || colNum % 5 === 0 || colNum === cols) {
+              addText(pad + (c + 0.5) * cellW, pad + gridH + 3.2, String(colNum), 'middle');
+            }
+          }
+        }
+
+        pageDiv.appendChild(svg);
+
+        // 頁尾提示
+        const footer = document.createElement('div');
+        footer.style.cssText = 'display:flex;justify-content:space-between;font-size:8pt;color:#64748b;margin-top:2.5mm;font-family:monospace;';
+        footer.innerHTML = `
+          <span>紙張：${state.paperSize.toUpperCase()} (${state.paperOrient === 'portrait' ? '直向' : '橫向'})</span>
+          <span>第 ${p + 1} / ${totalPages} 頁</span>
+        `;
+        pageDiv.appendChild(footer);
+
+        container.appendChild(pageDiv);
+      }
     }
 
     // =========================================================
@@ -1013,6 +1236,7 @@
       isDrawingChart = false;
     });
 
+    // 套用自訂單元尺寸
     document.getElementById('btn-apply-unit-size').onclick = () => {
       const newCols = Math.max(4, Math.min(32, parseInt(document.getElementById('input-unit-cols').value, 10) || 12));
       const newRows = Math.max(4, Math.min(24, parseInt(document.getElementById('input-unit-rows').value, 10) || 8));
@@ -1033,6 +1257,7 @@
       showToast(`已套用單元尺寸：${newCols}×${newRows}`);
     };
 
+    // 單元編輯器工具按鈕
     document.getElementById('btn-unit-clear').onclick = () => {
       state.unitGrid = Array.from({ length: state.unitRows }, () => new Array(state.unitCols).fill(0));
       renderUnitEditor();
@@ -1048,6 +1273,7 @@
     document.getElementById('btn-unit-random-top').onclick = generateRandomUnitPattern;
     document.getElementById('btn-unit-random').onclick = generateRandomUnitPattern;
 
+    // 上傳圖片與閾值滑桿
     document.getElementById('input-image-upload').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1076,6 +1302,7 @@
       }
     });
 
+    // 加入新排 / 更新排
     document.getElementById('btn-add-band').onclick = () => {
       state.bands.push({
         id: crypto.randomUUID(),
@@ -1107,8 +1334,9 @@
       showToast(`已更新第 ${state.selectedBandIndex + 1} 排`);
     };
 
+    // 一鍵隨機混排
     document.getElementById('btn-random-mix').onclick = () => {
-      const count = Math.floor(Math.random() * 2) + 3;
+      const count = Math.floor(Math.random() * 2) + 3; // 3~4 排
       const shuffled = [...PATTERNS].sort(() => Math.random() - 0.5).slice(0, count);
       const shifts = [0, 3, 6, 9];
       state.bands = shuffled.map(p => ({
@@ -1128,6 +1356,7 @@
       showToast('已隨機混排新圖紙！');
     };
 
+    // 配色模式切換
     document.querySelectorAll('input[name="colorMode"]').forEach(radio => {
       radio.addEventListener('change', (e) => {
         state.colorMode = e.target.value;
@@ -1139,6 +1368,7 @@
       if (state.colorMode === 'unified') rebuildChartFromBands();
     });
 
+    // 網格與紙張設定
     document.getElementById('input-target-cols').addEventListener('change', (e) => {
       state.targetCols = Math.max(12, Math.min(120, parseInt(e.target.value, 10) || 36));
       e.target.value = state.targetCols;
@@ -1177,9 +1407,14 @@
       showToast('已撤銷上一步操作');
     };
 
+    // 列印 / 匯出 PDF
     document.getElementById('btn-print').onclick = () => {
+      buildPrintPages();
       window.print();
     };
+
+    // 若使用者直接按 Ctrl+P / Cmd+P，也自動先建置好分頁向量 SVG
+    window.addEventListener('beforeprint', buildPrintPages);
 
     document.getElementById('btn-export-json').onclick = () => {
       const payload = {
@@ -1229,6 +1464,7 @@
           state.chartGrid = Array.isArray(data.chartGrid) ? data.chartGrid : [];
           state.selectedBandIndex = -1;
 
+          // 同步介面控制項
           document.getElementById('input-target-cols').value = state.targetCols;
           document.getElementById('select-aspect').value = String(state.aspectRatio);
           document.getElementById('select-paper-size').value = state.paperSize;
